@@ -12,10 +12,11 @@ Use Go 1.23 or later. The catalogue example uses `go.yaml.in/yaml/v3`. Once the 
 go run ./examples/catalogue
 go run ./examples/coffee
 go run ./examples/order
+go run ./examples/recovery
 go test ./...
 ```
 
-Expected output from the three examples, in order
+Expected output from the four examples, in order
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -25,6 +26,9 @@ Espresso, latte (rewards available)
 Ask for size
 Ask for pickup
 Large coffee for 10:30
+Order service offline. Selection saved.
+Order 12 is ready
+Model calls 1, authorization checks 2, accepted replies 1
 ```
 
 ## Assemble an agent
@@ -60,8 +64,14 @@ The [order example](examples/order) asks for one missing field at a time, then r
 
 [Collection and subgraph contract](docs/subgraphs.md)
 
+## Recover after a failed read
+
+Use `agent.Process` for a checkpointed turn. It saves the selected operation before reading application data. On resume, it runs authorization again and skips the model call. The host stages the reply under the original execution ID. An ambiguous model call or delivery stops for reconciliation.
+
+The [recovery example](examples/recovery) uses an in-memory store. A [PostgreSQL adapter](checkpoint/postgres) supports recovery across processes through an application-owned `database/sql` pool. See [checkpoints and crash testing](docs/checkpoints.md) for the schema, failure cases and opt-in integration test.
+
 ## Scope
 
-This is an early development snapshot. The API can change. The agent can select a read. The host owns delivery, writes and durable execution. Checkpoints, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Automatic reconciliation, durable approvals, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
 
 [Execution contract and migration checks](docs/read-flows.md)

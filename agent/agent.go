@@ -46,6 +46,7 @@ type Agent[Q any] struct {
 	name         string
 	version      int
 	gateway      model.Gateway
+	gatewayName  string
 	instructions string
 	programs     map[string]flow.Program
 	reads        *capability.Registry[Q]
@@ -76,7 +77,7 @@ func New[Q any](cfg Config, components Components[Q]) (*Agent[Q], error) {
 		index[key] = p
 	}
 	a := &Agent[Q]{
-		name: cfg.Name, version: cfg.Version, gateway: gateway,
+		name: cfg.Name, version: cfg.Version, gateway: gateway, gatewayName: cfg.Gateway,
 		programs: make(map[string]flow.Program), reads: components.Reads,
 	}
 	intents := make([]string, 0, len(cfg.Flows))
@@ -121,14 +122,26 @@ func (a *Agent[Q]) Ask(ctx context.Context, question string, input Q, trace func
 	if !req.Valid() {
 		return flow.Reply{}, model.ErrInvalid
 	}
-	selected, err := a.gateway.Generate(ctx, req)
+	selected, err := a.selectRead(ctx, req)
 	if err != nil {
 		return flow.Reply{}, err
 	}
-	if len(selected) > 256 {
-		return flow.Reply{}, ErrNoRoute
+	return a.Run(ctx, selected, input, trace)
+}
+
+func (a *Agent[Q]) selectRead(ctx context.Context, req model.Request) (string, error) {
+	selected, err := a.gateway.Generate(ctx, req)
+	if err != nil {
+		return "", err
 	}
-	return a.Run(ctx, strings.TrimSpace(selected), input, trace)
+	if len(selected) > 256 {
+		return "", ErrNoRoute
+	}
+	selected = strings.TrimSpace(selected)
+	if _, ok := a.programs[selected]; !ok {
+		return "", ErrNoRoute
+	}
+	return selected, nil
 }
 
 // Run bypasses model selection, for example when the user chose a menu item.

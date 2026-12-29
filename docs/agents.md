@@ -63,4 +63,4 @@ Use `errors.Is` to match returned errors, including errors wrapped with the posi
 | `model.ErrRejected`, `model.ErrInvalid`, `model.ErrResponse` | Stop and inspect the provider contract or request policy without recording raw input. |
 | `capability.ErrUnavailable` | Explain which requested information is unavailable. A later question can use an independent source. |
 
-The SDK does not save conversations, resume runs or perform external writes in this routing step. The [read contract](read-flows.md) describes error handling, tracing and source isolation.
+`Ask` and `Run` are synchronous. Use [Process with a checkpoint store](checkpoints.md) to resume a turn after a failed read and avoid repeating a saved model selection. The [read contract](read-flows.md) describes error handling, tracing and source isolation.
