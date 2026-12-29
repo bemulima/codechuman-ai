@@ -75,6 +75,8 @@ Recall and resolution recheck the owner evidence and read the authoritative row 
 
 Use `Resolve` again before disclosing a delayed answer. If the check fails, discard any derived output that depends on the fact. No library can withdraw data already delivered. Never pass raw index snippets straight to a model.
 
+See [search and events](search.md) for optional ranking, explicit export permissions, an outbox and cleanup of stale projections.
+
 For withdrawal, invalidate the owner's grant and use the exact current reference. After `Revoke`, pass its returned reference to `Forget` if requested. Both operations require management authorization even when the original evidence service is offline. A marker retains only the slot digest, revision and status. Re-enabling a preference requires the current marker revision and fresh consent. Deleting a fact does not delete the original message or the host's records.
 
 ## Storage and recovery

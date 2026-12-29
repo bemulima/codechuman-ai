@@ -17,10 +17,11 @@ go run ./examples/receipts
 go run ./examples/approval
 go run ./examples/conversation
 go run ./examples/memory
+go run ./examples/search
 go test ./...
 ```
 
-Expected output from the eight examples, in order
+Expected output from the nine examples, in order
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -53,6 +54,10 @@ Other Go chat: terminal (source message/42, revision 1)
 Python chat: no saved preference
 After withdrawal: stale search hit ignored
 Memory: forgotten (revision 3)
+Coffee preference: small latte
+Index offline, direct lookup: small latte
+After withdrawal, results before index cleanup: 0
+Index cleared: true
 ```
 
 ## Assemble an agent
@@ -118,8 +123,14 @@ The [memory example](examples/memory) shares a command format across two chats a
 
 Use `memory.Engine[T]` with typed, application-validated values. Candidates stay outside durable memory until the user agrees. A process-local store and an [optional PostgreSQL table](memory/postgres/schema.sql) provide the same version checks. [Memory and consent](docs/memory.md) explains scope, correction, erasure and how to verify search hits.
 
+## Search approved facts
+
+The [search example](examples/search) indexes a category such as “coffee” and reads the actual order preference from memory. It handles an offline index and revokes access while a stale document still exists.
+
+Use [search and events](docs/search.md) to add full-text, vector or hybrid ranking. Manticore, the PostgreSQL outbox and NATS JetStream are independent options. The host chooses which fields can leave the application. No embedding model or search service is required for structured memory.
+
 ## Scope
 
-This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Optional search and event delivery are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Follow [epic #1](https://github.com/bemulima/codechuman-ai/issues/1) for release plans.
 
 [Execution contract and migration checks](docs/read-flows.md)
