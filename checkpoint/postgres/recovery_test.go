@@ -37,6 +37,9 @@ func crashWorker(t *testing.T) {
 		return
 	}
 	switch mode := flag.Arg(0); mode {
+	case "interrupt-wait", "interrupt-dispatch":
+		interruptWorker(t, connect(t, flag.Arg(1)), mode)
+		t.Fatal("interrupt worker unexpectedly returned")
 	case "crash-on-read":
 		db := connect(t, flag.Arg(1))
 		t.Fatalf("worker unexpectedly returned: %v", process(t, context.Background(), crashOnRead{postgres.Store{DB: db}}, db))

@@ -73,6 +73,12 @@ Use `checkpoint.Run.Do(ctx, definition, input, work)` for a custom flow. Supply 
 
 Applications with an existing durable runtime can implement [checkpoint.Store](../checkpoint/store.go) against their canonical execution records. Use one storage authority per run. Keep legacy keys and previously accepted work on their original path until compatibility is verified.
 
+### Resume and conditional saves
+
+[Interactive approvals](interrupts.md) require the optional `checkpoint.TimedStore` interface. Both built-in adapters implement it with the original v1 schema. An existing `Store` still supports ordinary turns. `Run.Resume` only opens a known execution. Missing keys return `ErrNotFound` without creating a row. A completed execution with the same binding can be read through this path without taking a lease or changing the revision. Its cursor rejects saves with `ErrCompleted`.
+
+`Cursor.SaveUntil(ctx, next, deadline, fallback)` tests the lease and the deadline under the same lock using the store clock. Only a strictly earlier instant selects `next`. Supply a positive millisecond-aligned instant and two valid states. Check `cursor.State()` after success. The fallback can preserve an active proposal or close it. Both choices advance the revision.
+
 ## Test a real restart
 
 The standard suite runs without PostgreSQL. On a Unix host with PostgreSQL 16 binaries `initdb` and `postgres` in PATH, run the opt-in test as a non-root user.
@@ -83,3 +89,5 @@ go test -tags=integration -race -count=1 -v ./checkpoint/postgres
 ```
 
 The integration test creates a disposable cluster with a private Unix socket, disables TCP and applies the schema there. It exits a child process immediately after committing the selection. A fresh agent using a different pool resumes after lease expiry. Database counters verify one model invocation, one read and one acceptance across the crash, restart and duplicate. Other cases cover simultaneous acquisition, competing saves and expiration while waiting for a row lock.
+
+The [approval test](../checkpoint/postgres/interrupts_test.go) also exits one process while waiting and another after the owner commits. It checks access after restart, competing decisions, receipt recovery and a deadline crossed while waiting for a row lock.

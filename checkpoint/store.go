@@ -20,6 +20,7 @@ var (
 	ErrBusy      = errors.New("checkpoint already leased")
 	ErrLost      = errors.New("checkpoint lease expired or superseded")
 	ErrCompleted = errors.New("execution already completed")
+	ErrNotFound  = errors.New("execution not found")
 	ErrUncertain = errors.New("operation outcome requires reconciliation")
 )
 
@@ -110,4 +111,24 @@ type Store interface {
 	Acquire(context.Context, Binding, time.Duration) (Lease, error)
 	Save(context.Context, Lease, State) (Lease, error)
 	Release(context.Context, Lease) error
+}
+
+// TimedStore adds conditional transitions for interactive workflows without
+// changing the Store contract used by ordinary agents. AcquireExisting never
+// inserts a missing run. A terminal row is returned as a read-only snapshot
+// with State.Done set and no lease to release.
+//
+// SaveUntil checks the same fence as Save. Under that lock, use the store's
+// clock to choose next strictly before the deadline or expired otherwise.
+// Either outcome can be terminal or active. The returned state indicates
+// which transition won.
+type TimedStore interface {
+	Store
+	AcquireExisting(context.Context, Binding, time.Duration) (Lease, error)
+	SaveUntil(ctx context.Context, l Lease, next State, until time.Time, expired State) (Lease, error)
+}
+
+// ValidDeadline requires a positive UTC instant with millisecond precision.
+func ValidDeadline(t time.Time) bool {
+	return t.UnixMilli() > 0 && t.UTC().Year() <= 9999 && t.Equal(time.UnixMilli(t.UnixMilli()))
 }

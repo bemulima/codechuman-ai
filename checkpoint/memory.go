@@ -27,7 +27,15 @@ func (m *Memory) now() time.Time {
 }
 
 func (m *Memory) Acquire(ctx context.Context, b Binding, ttl time.Duration) (Lease, error) {
-	if !b.Valid() || !ValidTTL(ttl) {
+	return m.acquire(ctx, b, ttl, false)
+}
+
+func (m *Memory) AcquireExisting(ctx context.Context, b Binding, ttl time.Duration) (Lease, error) {
+	return m.acquire(ctx, b, ttl, true)
+}
+
+func (m *Memory) acquire(ctx context.Context, b Binding, ttl time.Duration, existing bool) (Lease, error) {
+	if m == nil || !b.Valid() || !ValidTTL(ttl) {
 		return Lease{}, ErrInvalid
 	}
 	m.mu.Lock()
@@ -40,10 +48,15 @@ func (m *Memory) Acquire(ctx context.Context, b Binding, ttl time.Duration) (Lea
 	}
 	now := m.now()
 	e, found := m.rows[b.Key]
+	if existing && !found {
+		return Lease{}, ErrNotFound
+	}
 	if found {
 		switch {
 		case e.lease.Binding != b:
 			return Lease{}, ErrConflict
+		case e.lease.State.Done && existing:
+			return e.lease, nil
 		case e.lease.State.Done:
 			return Lease{}, ErrCompleted
 		case now.Before(e.until):
@@ -61,16 +74,23 @@ func (m *Memory) Save(ctx context.Context, l Lease, next State) (Lease, error) {
 	if !next.Valid() {
 		return Lease{}, ErrInvalid
 	}
-	return m.update(ctx, l, &next)
+	return m.update(ctx, l, &next, time.Time{}, State{})
+}
+
+func (m *Memory) SaveUntil(ctx context.Context, l Lease, next State, until time.Time, expired State) (Lease, error) {
+	if !ValidDeadline(until) || !next.Valid() || !expired.Valid() {
+		return Lease{}, ErrInvalid
+	}
+	return m.update(ctx, l, &next, until, expired)
 }
 
 func (m *Memory) Release(ctx context.Context, l Lease) error {
-	_, err := m.update(ctx, l, nil)
+	_, err := m.update(ctx, l, nil, time.Time{}, State{})
 	return err
 }
 
-func (m *Memory) update(ctx context.Context, l Lease, next *State) (Lease, error) {
-	if !l.Valid() {
+func (m *Memory) update(ctx context.Context, l Lease, next *State, until time.Time, expired State) (Lease, error) {
+	if m == nil || !l.Valid() {
 		return Lease{}, ErrInvalid
 	}
 	m.mu.Lock()
@@ -79,8 +99,12 @@ func (m *Memory) update(ctx context.Context, l Lease, next *State) (Lease, error
 		return Lease{}, err
 	}
 	e, ok := m.rows[l.Binding.Key]
-	if !ok || e.lease != l || !m.now().Before(e.until) {
+	now := m.now()
+	if !ok || e.lease != l || !now.Before(e.until) {
 		return Lease{}, ErrLost
+	}
+	if !until.IsZero() && !now.Before(until) {
+		next = &expired
 	}
 	if next != nil {
 		e.lease.State = *next

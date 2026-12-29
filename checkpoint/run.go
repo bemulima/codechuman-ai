@@ -28,13 +28,31 @@ func (c *Cursor) State() State { return c.lease.State }
 func (c *Cursor) Binding() Binding { return c.lease.Binding }
 
 func (c *Cursor) Save(ctx context.Context, next State) error {
+	return c.save(ctx, next, nil, State{})
+}
+
+// SaveUntil commits one of two states. Check State before dispatching an
+// operation because an expired transition is also a successful save.
+func (c *Cursor) SaveUntil(ctx context.Context, next State, until time.Time, expired State) error {
+	return c.save(ctx, next, &until, expired)
+}
+
+func (c *Cursor) save(ctx context.Context, next State, until *time.Time, expired State) error {
 	if c.failed != nil {
 		return c.failed
 	}
 	if c.lease.State.Done {
 		return ErrCompleted
 	}
-	l, err := c.store.Save(ctx, c.lease, next)
+	var l Lease
+	var err error
+	if until == nil {
+		l, err = c.store.Save(ctx, c.lease, next)
+	} else if store, ok := c.store.(TimedStore); ok {
+		l, err = store.SaveUntil(ctx, c.lease, next, *until, expired)
+	} else {
+		err = ErrInvalid
+	}
 	if err != nil {
 		c.failed = err
 		return err
@@ -46,7 +64,17 @@ func (c *Cursor) Save(ctx context.Context, next State) error {
 // Do serializes one attempt and releases a nonterminal cursor on return.
 // Each Save commits independently. There is no transaction around work and
 // no retry on ambiguous outcomes. The host must authorize each invocation.
-func (r Run) Do(ctx context.Context, definition, input any, work func(*Cursor) error) (err error) {
+func (r Run) Do(ctx context.Context, definition, input any, work func(*Cursor) error) error {
+	return r.do(ctx, definition, input, work, false)
+}
+
+// Resume only opens an existing execution. A terminal cursor allows inspection
+// but rejects further saves. Requires a TimedStore.
+func (r Run) Resume(ctx context.Context, definition, input any, work func(*Cursor) error) error {
+	return r.do(ctx, definition, input, work, true)
+}
+
+func (r Run) do(ctx context.Context, definition, input any, work func(*Cursor) error, existing bool) (err error) {
 	if r.Store == nil || work == nil || !ValidTTL(r.TTL) {
 		return ErrInvalid
 	}
@@ -57,7 +85,15 @@ func (r Run) Do(ctx context.Context, definition, input any, work func(*Cursor) e
 	if err != nil {
 		return err
 	}
-	l, err := r.Store.Acquire(ctx, b, r.TTL)
+	acquire := r.Store.Acquire
+	if existing {
+		store, ok := r.Store.(TimedStore)
+		if !ok {
+			return ErrInvalid
+		}
+		acquire = store.AcquireExisting
+	}
+	l, err := acquire(ctx, b, r.TTL)
 	if err != nil {
 		return err
 	}
