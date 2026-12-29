@@ -37,6 +37,9 @@ func crashWorker(t *testing.T) {
 		return
 	}
 	switch mode := flag.Arg(0); mode {
+	case "conversation-stage", "conversation-saved":
+		conversationWorker(t, connect(t, flag.Arg(1)), mode)
+		t.Fatal("conversation worker unexpectedly returned")
 	case "interrupt-wait", "interrupt-dispatch":
 		interruptWorker(t, connect(t, flag.Arg(1)), mode)
 		t.Fatal("interrupt worker unexpectedly returned")

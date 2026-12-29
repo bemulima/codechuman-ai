@@ -11,6 +11,8 @@ Compile a [collection document](../examples/order/details.json) with the field n
 - The compiler checks every subset of one to ten declared fields. Any path that asks for an already answered field or finishes too early rejects the definition. Cycles, unreachable steps, unknown fields and duplicate identifiers are invalid.
 - Call Next again with current state after each answer. No raw answers enter the graph. Completion grants no permission to submit, charge or publish.
 
+For a multi-turn form, [conversation.Session](conversation.md) binds the collection and current draft to a task. It can ask for clarification, apply a validated correction and resume from a checkpoint. `Collection.Fields()` returns a fresh, sorted list of declared names. Use `Next` to choose which field to ask about.
+
 ## Calling a child
 
 Use a distinct step name for each logical operation. The host supplies the authenticated parent execution, tenant, actor, subject, scope and release. A contract pairs a code and version with a typed Go handler.

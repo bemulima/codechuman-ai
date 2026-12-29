@@ -15,10 +15,11 @@ go run ./examples/order
 go run ./examples/recovery
 go run ./examples/receipts
 go run ./examples/approval
+go run ./examples/conversation
 go test ./...
 ```
 
-Expected output from the six examples, in order
+Expected output from the seven examples, in order
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -40,6 +41,12 @@ Review v2: 2 x Latte
 Old approval rejected
 Approved v2, orders so far 0
 Recovered orders/42, purchase calls 1
+What would you like to do with JavaScript?
+For example, build a command-line tool.
+What would you like to do with Go?
+Draft: Go to write a CLI
+Catalogue: Go basics and Go concurrency
+Plan approval: waiting
 ```
 
 ## Assemble an agent
@@ -93,8 +100,14 @@ Use `interrupt.Gate[T]` when a person must review an action. The [approval examp
 
 The [approval contract](docs/interrupts.md) covers restart, revision, cancellation, expiry and receipt verification. The existing PostgreSQL checkpoint table supports waiting across restarts. JSON flows remain read-only.
 
+## Keep a conversation on track
+
+In the [conversation example](examples/conversation), a learner asks for an explanation, corrects the programming language and looks up courses while a study plan awaits approval. The catalogue answers without opening the draft or touching the pending approval.
+
+Use `conversation.Session` with a compiled collection and private, versioned drafts. Resume the next question after restart. Use `conversation.Ask` with a registered read agent for an independent question in the same thread. See [turns, corrections and independent questions](docs/conversation.md) for message binding and storage requirements.
+
 ## Scope
 
-This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Conversation, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
 
 [Execution contract and migration checks](docs/read-flows.md)

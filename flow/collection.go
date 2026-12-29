@@ -3,6 +3,8 @@ package flow
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 )
 
@@ -18,6 +20,10 @@ type Collection struct {
 
 func (c Collection) Ref() Ref       { return c.program.Ref() }
 func (c Collection) Intent() string { return c.program.Intent() }
+
+// Fields returns a fresh, sorted list of the declared field names. The order
+// is stable across registrations. Next chooses the question order.
+func (c Collection) Fields() []string { return slices.Sorted(maps.Keys(c.bits)) }
 
 // CompileCollection accepts only guard, collect and end steps. For every
 // combination of missing fields it verifies the flow asks for a missing field

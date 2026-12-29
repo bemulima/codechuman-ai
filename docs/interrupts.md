@@ -53,6 +53,8 @@ Offer only the choices in `Allowed`. Each decision must select exactly one. A re
 
 For a [typed child](subgraphs.md), keep its host-owned pin, set `Run.Scope.RunID` to the pin ID, match its release and set `Gate.Child`. Rebuild the parent and use `subgraph.Resume` with the original input and pin before entering the child after a restart. The checkpoint binds the complete pin. Use a distinct step for each review.
 
+For an independent question while a review is pending, use [conversation.Ask](conversation.md#answer-a-separate-question) with the read's own boundary and message ID. Leave the approval untouched. Return to it with `Inspect` and check its current status before displaying any buttons.
+
 ## Apply an approved action
 
 Supply an `interrupt.Owner[Order]` with three callbacks. Only the owner can guarantee that its own write and receipt agree.

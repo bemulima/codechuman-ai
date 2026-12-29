@@ -106,6 +106,7 @@ func TestPostgres(t *testing.T) {
 	store := postgres.Store{DB: db}
 	other := postgres.Store{DB: connect(t, dir)}
 	ctx := context.Background()
+	t.Run("conversation", func(t *testing.T) { testConversation(t, dir, db, other.DB) })
 	t.Run("interrupts", func(t *testing.T) { testInterrupts(t, dir, db, other.DB) })
 	t.Run("proposal-deadline", func(t *testing.T) { testProposalDeadline(t, store, other) })
 	t.Run("receipt-recovery", func(t *testing.T) { testReceipts(t, dir, db, other.DB) })

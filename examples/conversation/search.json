@@ -1,0 +1,11 @@
+{
+  "code": "courses",
+  "version": 1,
+  "intent": "course.search",
+  "entry": "find",
+  "steps": [
+    {"id":"find","kind":"read","action":"course.search","next":{"ok":"show"}},
+    {"id":"show","kind":"respond","next":{"ok":"end"}},
+    {"id":"end","kind":"end"}
+  ]
+}

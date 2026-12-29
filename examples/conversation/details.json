@@ -1,0 +1,13 @@
+{
+  "code": "study",
+  "version": 1,
+  "intent": "study.next",
+  "entry": "topic",
+  "steps": [
+    {"id":"topic","kind":"guard","action":"topic","next":{"true":"which","false":"goal"}},
+    {"id":"which","kind":"collect","action":"topic"},
+    {"id":"goal","kind":"guard","action":"goal","next":{"true":"why","false":"done"}},
+    {"id":"why","kind":"collect","action":"goal"},
+    {"id":"done","kind":"end"}
+  ]
+}
