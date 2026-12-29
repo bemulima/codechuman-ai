@@ -73,6 +73,10 @@ The read uses a separate run derived from tenant, thread and event ID. Reserve t
 
 Authorize the read independently and keep the typed input specific to the chosen operation. A catalogue query can continue when a required profile service for a progress query is down. Authorization runs again before the host accepts the reply. Use the original event as the host's outbox key. Optional `Read.Recovery` enables [receipt-based recovery](resilience.md). A failed or unsupported read leaves the foreground task intact. Use `Resume` or `Gate.Inspect` to find the current prompt when the user returns.
 
+## Remembering a preference
+
+A correction changes this draft only. To carry a preference into a later task, create an explicit [memory candidate](memory.md) from verified evidence. The host chooses the minimum permitted scope and obtains a separate decision. Opening, editing or sealing a draft never publishes a memory fact.
+
 ## Recovery and privacy
 
 - The checkpoint holds the prompt kind, revision, missing-field mask, opaque draft reference and digests for the latest event. A reference can contain 1–96 ASCII letters, digits and characters from `_./-`. Do not put answers or personal details in a reference.

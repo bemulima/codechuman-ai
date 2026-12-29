@@ -6,10 +6,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,84 +15,10 @@ import (
 
 	"github.com/bemulima/codechuman-ai/checkpoint"
 	"github.com/bemulima/codechuman-ai/checkpoint/postgres"
-	_ "github.com/lib/pq"
+	"github.com/bemulima/codechuman-ai/internal/testpg"
 )
 
-// The opt-in suite uses a private, disposable Unix socket. It does not read
-// a connection string or migrate the developer's running database.
-func startDatabase(t *testing.T) (string, *sql.DB) {
-	t.Helper()
-	t.Setenv("LC_ALL", "C")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	t.Cleanup(cancel)
-	dir := t.TempDir()
-	data := filepath.Join(dir, "data")
-	if err := os.Chmod(dir, 0700); err != nil {
-		t.Fatal(err)
-	}
-	init := exec.CommandContext(ctx, "initdb", "-D", data, "-U", "cai_test", "--no-sync", "--auth-local=trust", "--auth-host=reject", "--locale=C", "--encoding=UTF8")
-	if out, err := init.CombinedOutput(); err != nil {
-		t.Fatalf("initdb: %v\n%s", err, out)
-	}
-	logPath := filepath.Join(dir, "database.log")
-	log, err := os.Create(logPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer log.Close()
-	server := exec.CommandContext(ctx, "postgres", "-D", data, "-k", dir, "-c", "listen_addresses=", "-c", "unix_socket_permissions=0700", "-p", "5432")
-	server.Stderr, server.Stdout = log, log
-	if err := server.Start(); err != nil {
-		t.Fatal(err)
-	}
-	stopped := make(chan struct{})
-	go func() { _ = server.Wait(); close(stopped) }()
-	t.Cleanup(func() {
-		_ = server.Process.Signal(os.Interrupt)
-		select {
-		case <-stopped:
-		case <-time.After(5 * time.Second):
-			cancel()
-			<-stopped
-		}
-	})
-	db := connect(t, dir)
-	deadline := time.Now().Add(15 * time.Second)
-	for {
-		err := db.PingContext(ctx)
-		if err == nil {
-			break
-		}
-		select {
-		case <-stopped:
-			out, _ := os.ReadFile(logPath)
-			t.Fatalf("postgres stopped: %s", out)
-		case <-time.After(20 * time.Millisecond):
-			if time.Now().After(deadline) {
-				t.Fatal(err)
-			}
-		}
-	}
-	var socket string
-	if err := db.QueryRowContext(ctx, "SHOW unix_socket_directories").Scan(&socket); err != nil || socket != dir {
-		t.Fatalf("unexpected test database: %q, %v", socket, err)
-	}
-	if _, err := db.ExecContext(ctx, postgres.Schema); err != nil {
-		t.Fatal(err)
-	}
-	return dir, db
-}
-
-func connect(t *testing.T, dir string) *sql.DB {
-	t.Helper()
-	dsn := "postgres://cai_test@/postgres?port=5432&sslmode=disable&host=" + url.QueryEscape(dir)
-	db, err := sql.Open("postgres", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
+func connect(t *testing.T, dir string) *sql.DB { return testpg.Connect(t, dir) }
 
 func testScope(id string) checkpoint.Scope {
 	return checkpoint.Scope{Tenant: "private-tenant", RunID: id, Thread: "thread", Actor: "actor", Subject: "subject", Boundary: "case-17", Release: 4}
@@ -102,7 +26,7 @@ func testScope(id string) checkpoint.Scope {
 
 func TestPostgres(t *testing.T) {
 	crashWorker(t)
-	dir, db := startDatabase(t)
+	dir, db := testpg.Start(t, postgres.Schema)
 	store := postgres.Store{DB: db}
 	other := postgres.Store{DB: connect(t, dir)}
 	ctx := context.Background()

@@ -16,10 +16,11 @@ go run ./examples/recovery
 go run ./examples/receipts
 go run ./examples/approval
 go run ./examples/conversation
+go run ./examples/memory
 go test ./...
 ```
 
-Expected output from the seven examples, in order
+Expected output from the eight examples, in order
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -47,6 +48,11 @@ What would you like to do with Go?
 Draft: Go to write a CLI
 Catalogue: Go basics and Go concurrency
 Plan approval: waiting
+Before consent: no saved preference
+Other Go chat: terminal (source message/42, revision 1)
+Python chat: no saved preference
+After withdrawal: stale search hit ignored
+Memory: forgotten (revision 3)
 ```
 
 ## Assemble an agent
@@ -106,8 +112,14 @@ In the [conversation example](examples/conversation), a learner asks for an expl
 
 Use `conversation.Session` with a compiled collection and private, versioned drafts. Resume the next question after restart. Use `conversation.Ask` with a registered read agent for an independent question in the same thread. See [turns, corrections and independent questions](docs/conversation.md) for message binding and storage requirements.
 
+## Remember a preference with permission
+
+The [memory example](examples/memory) shares a command format across two chats about Go. A Python chat stays separate. Withdrawing consent makes the previously saved search reference unusable.
+
+Use `memory.Engine[T]` with typed, application-validated values. Candidates stay outside durable memory until the user agrees. A process-local store and an [optional PostgreSQL table](memory/postgres/schema.sql) provide the same version checks. [Memory and consent](docs/memory.md) explains scope, correction, erasure and how to verify search hits.
+
 ## Scope
 
-This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Optional search and event delivery are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
 
 [Execution contract and migration checks](docs/read-flows.md)
