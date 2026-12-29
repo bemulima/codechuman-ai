@@ -1,0 +1,13 @@
+{
+  "code": "find_course",
+  "version": 1,
+  "intent": "course.search",
+  "entry": "lookup",
+  "steps": [
+    {"id": "lookup", "kind": "read", "action": "course.search", "next": {"ok": "check"}},
+    {"id": "check", "kind": "guard", "action": "reply.present", "next": {"true": "show", "false": "empty"}},
+    {"id": "empty", "kind": "fail"},
+    {"id": "show", "kind": "respond", "next": {"ok": "finish"}},
+    {"id": "finish", "kind": "end"}
+  ]
+}

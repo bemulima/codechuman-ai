@@ -1,0 +1,11 @@
+{
+  "code": "read_progress",
+  "version": 1,
+  "intent": "progress.read",
+  "entry": "lookup",
+  "steps": [
+    {"id": "lookup", "kind": "read", "action": "progress.read", "next": {"ok": "show"}},
+    {"id": "show", "kind": "respond", "next": {"ok": "finish"}},
+    {"id": "finish", "kind": "end"}
+  ]
+}

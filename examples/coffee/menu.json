@@ -1,0 +1,11 @@
+{
+  "code": "show_menu",
+  "version": 1,
+  "intent": "menu.read",
+  "entry": "lookup",
+  "steps": [
+    {"id": "lookup", "kind": "read", "action": "menu.read", "next": {"ok": "show"}},
+    {"id": "show", "kind": "respond", "next": {"ok": "finish"}},
+    {"id": "finish", "kind": "end"}
+  ]
+}
