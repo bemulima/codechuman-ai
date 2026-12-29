@@ -27,6 +27,10 @@ type Turn[Q any] struct {
 // capability authorization. A pending generation or acceptance never retries
 // blindly. The host must authenticate every attempt before calling Process.
 func (a *Agent[Q]) Process(ctx context.Context, run checkpoint.Run, turn Turn[Q]) error {
+	return a.process(ctx, run, turn, nil)
+}
+
+func (a *Agent[Q]) process(ctx context.Context, run checkpoint.Run, turn Turn[Q], recovery *Recovery) error {
 	if a == nil || a.gateway == nil {
 		return ErrConfig
 	}
@@ -47,6 +51,9 @@ func (a *Agent[Q]) Process(ctx context.Context, run checkpoint.Run, turn Turn[Q]
 	def := []any{"agent.process.v1", a.name, a.version, a.gatewayName, a.instructions, refs}
 	input := []string{turn.Question, turn.InputRef}
 	return run.Do(ctx, def, input, func(c *checkpoint.Cursor) error {
+		if recovery != nil {
+			return a.recoverTurn(ctx, c, turn, req, *recovery)
+		}
 		state := c.State()
 		switch state.Step {
 		case "":

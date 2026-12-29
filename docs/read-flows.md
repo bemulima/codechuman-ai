@@ -27,7 +27,7 @@ All steps must be reachable. Every successful path performs one read and one res
 ## Dependency rules
 
 - The registry snapshots the operation list at construction. Programs and registries may be shared across goroutines. The host must provide concurrency-safe callbacks.
-- Check authorization before looking up any data. Stop on unknown operations or denial. No automatic retries occur.
+- Check authorization before looking up any data. Stop on unknown operations or denial. The registry performs one read by default. [Source protection and recovery](resilience.md) can add bounded retries for transient errors.
 - Checks run in declaration order, required sources first. Use a request-local value, a cached availability signal or a bounded lookup. Avoid probing unrelated services.
 - An optional check can return `capability.ErrUnavailable` directly or wrapped as a single cause. The handler receives `Availability.Has(name) == false`. Joined errors, permission failures and cancellation stop the run. A failed required check always stops the run.
 - A successful check cannot guarantee future availability. The handler must still validate the actual read. Errors from the handler propagate to the host. Callbacks must respect the context deadline.

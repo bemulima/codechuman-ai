@@ -49,7 +49,7 @@ The only model output in this agent protocol is an allowed read name. The SDK sa
 
 A failed read retains the saved choice. Only use read callbacks that can run again. When a model first returns an unsupported choice, `Process` records a terminal outcome and returns `agent.ErrNoRoute`. A terminal replay returns `checkpoint.ErrCompleted`.
 
-Match errors with `errors.Is`. Prioritize `ErrUncertain` over an underlying gateway or transport error. When a store acknowledgement is lost, reload the same execution after its lease expires. A pending marker requires reconciliation even if the worker might have stopped before dispatch. The SDK performs no automatic external retry or receipt lookup. It cannot guarantee exactly-once effects across a database and an independent service.
+Match errors with `errors.Is`. Prioritize `ErrUncertain` over an underlying gateway or transport error. When a store acknowledgement is lost, reload the same execution after its lease expires. A pending marker requires reconciliation even if the worker might have stopped before dispatch. `Process` leaves receipt checks to the host. For opt-in reconciliation and persistent attempt limits, use [ProcessWithRecovery](resilience.md). External effects require the owner's idempotency and receipt contract.
 
 | Store error | Host action |
 | --- | --- |

@@ -33,11 +33,16 @@ func (s crashOnRead) Save(ctx context.Context, l checkpoint.Lease, next checkpoi
 }
 
 func crashWorker(t *testing.T) {
-	if flag.NArg() != 2 || flag.Arg(0) != "crash-on-read" || !filepath.IsAbs(flag.Arg(1)) {
+	if flag.NArg() != 2 || !filepath.IsAbs(flag.Arg(1)) {
 		return
 	}
-	db := connect(t, flag.Arg(1))
-	t.Fatalf("worker unexpectedly returned: %v", process(t, context.Background(), crashOnRead{postgres.Store{DB: db}}, db))
+	switch mode := flag.Arg(0); mode {
+	case "crash-on-read":
+		db := connect(t, flag.Arg(1))
+		t.Fatalf("worker unexpectedly returned: %v", process(t, context.Background(), crashOnRead{postgres.Store{DB: db}}, db))
+	case "selecting", "accepting":
+		t.Fatalf("worker unexpectedly returned: %v", receiptProcess(t, connect(t, flag.Arg(1)), mode))
+	}
 }
 
 func process(t *testing.T, ctx context.Context, store checkpoint.Store, db *sql.DB) error {

@@ -24,6 +24,9 @@ type Cursor struct {
 
 func (c *Cursor) State() State { return c.lease.State }
 
+// Binding identifies this execution for host-owned idempotency and receipts.
+func (c *Cursor) Binding() Binding { return c.lease.Binding }
+
 func (c *Cursor) Save(ctx context.Context, next State) error {
 	if c.failed != nil {
 		return c.failed

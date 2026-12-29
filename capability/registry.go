@@ -9,12 +9,13 @@ import (
 	"slices"
 
 	"github.com/bemulima/codechuman-ai/flow"
+	"github.com/bemulima/codechuman-ai/resilience"
 )
 
 var (
 	ErrRegistration = errors.New("invalid capability registration")
 	ErrUnknown      = errors.New("unregistered capability")
-	ErrUnavailable  = errors.New("source unavailable")
+	ErrUnavailable  = resilience.ErrUnavailable
 )
 
 // Source checks availability for one request. Prefer a local signal or a
@@ -97,7 +98,7 @@ func (r *Registry[Q]) Run(ctx context.Context, p flow.Program, input Q, trace fu
 					available.ready[src.Name] = true
 					continue
 				}
-				if optional && outageOnly(err) {
+				if optional && resilience.SingleCause(err, ErrUnavailable) {
 					continue
 				}
 				return fmt.Errorf("source %s: %w", src.Name, err)
@@ -115,16 +116,4 @@ func (r *Registry[Q]) Run(ctx context.Context, p flow.Program, input Q, trace fu
 		}
 		return op.Execute(ctx, input, available)
 	}, trace)
-}
-
-// errors.Is on a joined error can hide a simultaneous denial. A fallback
-// requires a single cause, optionally wrapped with context.
-func outageOnly(err error) bool {
-	for err != nil {
-		if err == ErrUnavailable {
-			return true
-		}
-		err = errors.Unwrap(err)
-	}
-	return false
 }

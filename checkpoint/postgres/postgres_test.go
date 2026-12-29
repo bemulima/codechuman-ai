@@ -106,6 +106,7 @@ func TestPostgres(t *testing.T) {
 	store := postgres.Store{DB: db}
 	other := postgres.Store{DB: connect(t, dir)}
 	ctx := context.Background()
+	t.Run("receipt-recovery", func(t *testing.T) { testReceipts(t, dir, db, other.DB) })
 	t.Run("compare-and-swap", func(t *testing.T) {
 		b, err := checkpoint.Bind(testScope("cas"), "v1", "query")
 		if err != nil {

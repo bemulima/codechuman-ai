@@ -13,10 +13,11 @@ go run ./examples/catalogue
 go run ./examples/coffee
 go run ./examples/order
 go run ./examples/recovery
+go run ./examples/receipts
 go test ./...
 ```
 
-Expected output from the four examples, in order
+Expected output from the five examples, in order
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -29,6 +30,10 @@ Large coffee for 10:30
 Order service offline. Selection saved.
 Order 12 is ready
 Model calls 1, authorization checks 2, accepted replies 1
+Checking receipt for selecting
+Outbox received Espresso and tea
+Checking receipt for accepting
+Model calls 1, outbox calls 1, receipt checks 2
 ```
 
 ## Assemble an agent
@@ -70,8 +75,14 @@ Use `agent.Process` for a checkpointed turn. It saves the selected operation bef
 
 The [recovery example](examples/recovery) uses an in-memory store. A [PostgreSQL adapter](checkpoint/postgres) supports recovery across processes through an application-owned `database/sql` pool. See [checkpoints and crash testing](docs/checkpoints.md) for the schema, failure cases and opt-in integration test.
 
+## Handle timeouts and lost acknowledgements
+
+Give each independent service its own concurrency limit and circuit breaker. Use `capability.Protect` to apply a time and attempt budget to a repeatable source check. A profile outage then affects operations that depend on the profile.
+
+For owners that can verify earlier operations, `ProcessWithRecovery` checks receipts before retrying a model call or reply submission. The [receipts example](examples/receipts) loses both acknowledgements and finishes with one call to each owner. See [failure handling](docs/resilience.md) for the owner contract and retry limits.
+
 ## Scope
 
-This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Automatic reconciliation, durable approvals, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Durable approvals, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
 
 [Execution contract and migration checks](docs/read-flows.md)
