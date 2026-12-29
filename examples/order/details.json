@@ -1,0 +1,13 @@
+{
+  "code": "order_details",
+  "version": 1,
+  "intent": "order.next",
+  "entry": "check_size",
+  "steps": [
+    {"id":"check_size","kind":"guard","action":"size","next":{"true":"ask_size","false":"check_pickup"}},
+    {"id":"ask_size","kind":"collect","action":"size"},
+    {"id":"check_pickup","kind":"guard","action":"pickup","next":{"true":"ask_pickup","false":"complete"}},
+    {"id":"ask_pickup","kind":"collect","action":"pickup"},
+    {"id":"complete","kind":"end"}
+  ]
+}

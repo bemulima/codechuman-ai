@@ -1,4 +1,4 @@
-// Package flow compiles and runs bounded, read-only JSON workflows.
+// Package flow compiles and runs bounded JSON read and collection workflows.
 // A program contains no clients, credentials or per-request state.
 package flow
 
@@ -20,7 +20,7 @@ const (
 )
 
 var (
-	ErrInvalid       = errors.New("invalid read flow")
+	ErrInvalid       = errors.New("invalid flow")
 	idPattern        = regexp.MustCompile("^[a-z][a-z0-9_-]{0,63}$")
 	operationPattern = regexp.MustCompile("^[a-z][a-z0-9_-]*([.][a-z][a-z0-9_-]*)*$")
 )
@@ -63,6 +63,10 @@ func ValidIntent(name string) bool { return len(name) <= 128 && operationPattern
 // Compile validates all paths before any application code runs. Applications
 // must separately authorize the selected intent for the current caller.
 func Compile(raw []byte) (Program, error) {
+	return compile(raw, step.valid, readEdge)
+}
+
+func compile(raw []byte, valid func(step, string) bool, edge func(string, string) bool) (Program, error) {
 	if len(raw) == 0 || len(raw) > MaxBytes || !utf8.Valid(raw) {
 		return Program{}, fmt.Errorf("%w: size or encoding", ErrInvalid)
 	}
@@ -75,12 +79,12 @@ func Compile(raw []byte) (Program, error) {
 	}
 	p := Program{intent: d.Intent, entry: d.Entry, steps: make(map[string]step, len(d.Steps))}
 	for _, s := range d.Steps {
-		if _, exists := p.steps[s.ID]; exists || !idPattern.MatchString(s.ID) || !s.valid(d.Intent) {
+		if _, exists := p.steps[s.ID]; exists || !idPattern.MatchString(s.ID) || !valid(s, d.Intent) {
 			return Program{}, fmt.Errorf("%w: invalid or repeated step %q", ErrInvalid, s.ID)
 		}
 		p.steps[s.ID] = s
 	}
-	if err := p.validatePaths(); err != nil {
+	if err := p.validatePaths(edge); err != nil {
 		return Program{}, err
 	}
 	canonical, err := json.Marshal(d)
@@ -106,49 +110,54 @@ func (s step) valid(intent string) bool {
 	return false
 }
 
-// A successful path is read -> zero or more guards -> respond -> end.
-// Guards may also stop early. Check joins from every incoming phase.
-func (p Program) validatePaths() error {
+func readEdge(previous, kind string) bool {
+	switch kind {
+	case "read":
+		return previous == ""
+	case "guard", "respond", "fail", "cancel":
+		return previous == "read" || previous == "guard"
+	case "end":
+		return previous == "respond"
+	}
+	return false
+}
+
+// Check every join from each incoming phase. Only the current DFS stack
+// participates in cycle detection, so shared terminals are permitted.
+func (p Program) validatePaths(edge func(string, string) bool) error {
 	type point struct{ id, previous string }
-	active := map[string]bool{}
+	onPath := map[string]bool{}
 	seen := map[point]bool{}
 	ended := false
 	var check func(point) error
 	check = func(at point) error {
 		s, ok := p.steps[at.id]
-		if !ok || active[at.id] {
+		if !ok || onPath[at.id] {
 			return fmt.Errorf("%w: missing step or cycle at %q", ErrInvalid, at.id)
 		}
 		if seen[at] {
 			return nil
 		}
-		valid := false
-		switch s.Kind {
-		case "read":
-			valid = at.previous == ""
-		case "guard", "respond", "fail", "cancel":
-			valid = at.previous == "read" || at.previous == "guard"
-		case "end":
-			valid = at.previous == "respond"
+		if s.Kind == "end" {
 			ended = true
 		}
-		if !valid {
+		if !edge(at.previous, s.Kind) {
 			return fmt.Errorf("%w: illegal transition to %q", ErrInvalid, at.id)
 		}
-		active[at.id] = true
+		onPath[at.id] = true
 		for _, next := range s.Next {
 			if err := check(point{next, s.Kind}); err != nil {
 				return err
 			}
 		}
-		active[at.id] = false
+		onPath[at.id] = false
 		seen[at] = true
 		return nil
 	}
 	if err := check(point{p.entry, ""}); err != nil {
 		return err
 	}
-	if !ended || len(active) != len(p.steps) {
+	if !ended || len(onPath) != len(p.steps) {
 		return fmt.Errorf("%w: no successful exit or unreachable step", ErrInvalid)
 	}
 	return nil
