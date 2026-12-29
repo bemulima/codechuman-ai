@@ -1,12 +1,12 @@
 # Codechuman AI
 
-An embedded Go SDK for business workflows used by AI agents. The SDK runs **read-only JSON flows**, selects missing fields and binds typed child calls to a specific execution. A Go application decides which operations exist, who may call them and which sources each operation needs.
+An embedded Go SDK for business workflows used by AI agents. Choose a gateway, assemble an agent from YAML or Go and run **read-only JSON flows**. The SDK also selects missing fields and binds typed child calls to a specific execution. The application decides which operations exist, who may call them and which sources each operation needs.
 
 A profile outage should stop a progress lookup while a public catalogue stays available. A missing loyalty service should leave the coffee menu usable. The examples demonstrate these policies with local Go callbacks.
 
 ## Try it
 
-Use Go 1.23 or later. These commands run offline with the standard library.
+Use Go 1.23 or later. The catalogue example uses `go.yaml.in/yaml/v3`. Once the dependency is cached, the examples and tests run offline without API keys or services.
 
 ```sh
 go run ./examples/catalogue
@@ -18,14 +18,33 @@ go test ./...
 Expected output from the three examples, in order
 
 ```text
-progress.read: temporarily unavailable (profile checks: 1)
-course.search: Go basics, Go concurrency (profile checks: 0)
+Show my progress: temporarily unavailable (profile checks: 1)
+Find Go courses: Go basics, Go concurrency (profile checks: 0)
 Espresso, latte
 Espresso, latte (rewards available)
 Ask for size
 Ask for pickup
 Large coffee for 10:30
 ```
+
+## Assemble an agent
+
+The [catalogue agent](examples/catalogue/agent.yaml) selects two registered flows and a deterministic test gateway.
+
+```yaml
+name: catalogue-assistant
+version: 1
+gateway: demo
+flows:
+  - code: read_progress
+    version: 1
+  - code: find_course
+    version: 1
+```
+
+In [Go](examples/catalogue/main.go), register trusted handlers, compile the flows and call `agent.New`. Use `Ask` to let a gateway suggest a read, or `Run` for an explicit selection. Both check the same permissions. The host supplies the authenticated input and produces the final reply.
+
+See [agent configuration and gateways](docs/agents.md) for a custom gateway, the OpenAI-compatible adapter and failure handling.
 
 ## Define a read
 
@@ -43,6 +62,6 @@ The [order example](examples/order) asks for one missing field at a time, then r
 
 ## Scope
 
-This is an early development snapshot. The API can change. Today the host selects the intent and handles delivery. Model adapters, YAML agent configuration, persistent execution, memory and search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
+This is an early development snapshot. The API can change. The agent can select a read. The host owns delivery, writes and durable execution. Checkpoints, memory and optional search are tracked in [epic #1](https://github.com/bemulima/codechuman-ai/issues/1).
 
 [Execution contract and migration checks](docs/read-flows.md)

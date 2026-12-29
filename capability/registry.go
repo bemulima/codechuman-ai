@@ -43,6 +43,15 @@ type Read[Q any] struct {
 // Registry is immutable. Callbacks must be safe for concurrent calls.
 type Registry[Q any] struct{ reads map[string]Read[Q] }
 
+// Has checks registration only. It never consults a source or grants access.
+func (r *Registry[Q]) Has(intent string) bool {
+	if r == nil {
+		return false
+	}
+	_, ok := r.reads[intent]
+	return ok
+}
+
 // New takes a snapshot of the registrations. Duplicate names are rejected.
 func New[Q any](reads ...Read[Q]) (*Registry[Q], error) {
 	r := &Registry[Q]{reads: make(map[string]Read[Q], len(reads))}

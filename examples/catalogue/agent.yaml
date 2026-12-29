@@ -1,0 +1,8 @@
+name: catalogue-assistant
+version: 1
+gateway: demo
+flows:
+  - code: read_progress
+    version: 1
+  - code: find_course
+    version: 1
