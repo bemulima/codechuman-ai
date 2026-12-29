@@ -8,7 +8,7 @@
 | Capability registry | Resolve a registered name, authorize the request, check declared sources and execute the handler. |
 | Flow | Validate structure, bound work, identify the definition and emit transitions. |
 
-The SDK has no background workers or network clients. A handler is trusted Go code. Register only read operations in this API. A JSON declaration cannot install code, choose a URL, supply user identity or grant permissions. Applications using the lower-level `Program.RunRead` API provide their own authorized reader.
+The flow engine starts no workers and opens no network connections. A handler is trusted Go code. Register only read operations in this API. A JSON declaration cannot install code, choose a URL, supply user identity or grant permissions. Applications using the lower-level `Program.RunRead` API provide their own authorized reader.
 
 ## Definition
 

@@ -1,12 +1,39 @@
 # Codechuman AI
 
-An embedded Go SDK for business workflows used by AI agents. Choose a gateway, assemble an agent from YAML or Go and run **read-only JSON flows**. The SDK also selects missing fields and binds typed child calls to a specific execution. The application decides which operations exist, who may call them and which sources each operation needs.
+An embedded Go SDK for agents that need to keep working through service outages, wait for human decisions and resume interrupted work. Register operations in Go, choose a model gateway and assemble an agent in Go or YAML.
 
-A profile outage should stop a progress lookup while a public catalogue stays available. A missing loyalty service should leave the coffee menu usable. The examples demonstrate these policies with local Go callbacks.
+**v0.1.0** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
 
-## Try it
+## Try a failure in one command
 
-Use Go 1.23 or later. The catalogue example uses `go.yaml.in/yaml/v3`. Once the dependency is cached, the examples and tests run offline without API keys or services.
+```sh
+go run github.com/bemulima/codechuman-ai/cmd/cai-sim@v0.1.0
+```
+
+The profile service fails twice. The next question finds courses with zero profile calls. A missing loyalty service leaves the basic menu available. A separate order lookup loses two acknowledgements and still makes one model call and one reply submission.
+
+The [simulator](docs/simulator.md) uses local callbacks and real SDK execution. It needs no API keys, database or Docker. Try `-profile=slow -loyalty=denied -ack=late -json` to change the failures and inspect the call counts.
+
+## Add the SDK to a Go module
+
+```sh
+go get github.com/bemulima/codechuman-ai/agent@v0.1.0
+```
+
+Start with the [parcel tracking example](example_test.go) or follow the [integration guide](docs/integration.md). The model selects a registered read. Your application owns identity, access checks, business rules and external effects. JSON flows are read-only.
+
+| What you need | What to add |
+| --- | --- |
+| An authorized read or a question | [Agent, capability and flow](docs/agents.md) with a gateway of your choice |
+| Independent timeouts and retries | [A separate guard per dependency](docs/resilience.md) |
+| Restart recovery and approvals | [Checkpoints](docs/checkpoints.md) and [interrupts](docs/interrupts.md) with an application-owned store |
+| Corrections and follow-up questions | [Conversation](docs/conversation.md) and private drafts |
+| Explicitly confirmed facts | [Memory](docs/memory.md) with your consent and source checks |
+| Ranking or notifications | [Search and events](docs/search.md) with optional Manticore, PostgreSQL outbox or JetStream |
+
+## Run the examples from a checkout
+
+The catalogue example uses `go.yaml.in/yaml/v3`. Once the dependencies are cached, the examples and default tests run offline.
 
 ```sh
 go run ./examples/catalogue
@@ -21,7 +48,8 @@ go run ./examples/search
 go test ./...
 ```
 
-Expected output from the nine examples, in order
+<details>
+<summary>Expected output from the nine examples, in order</summary>
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -59,6 +87,8 @@ Index offline, direct lookup: small latte
 After withdrawal, results before index cleanup: 0
 Index cleared: true
 ```
+
+</details>
 
 ## Assemble an agent
 
@@ -129,8 +159,8 @@ The [search example](examples/search) indexes a category such as “coffee” an
 
 Use [search and events](docs/search.md) to add full-text, vector or hybrid ranking. Manticore, the PostgreSQL outbox and NATS JetStream are independent options. The host chooses which fields can leave the application. No embedding model or search service is required for structured memory.
 
-## Scope
+## Releases and license
 
-This is an early development snapshot. The API can change. The host owns identity, authorization, delivery and writes. Follow [epic #1](https://github.com/bemulima/codechuman-ai/issues/1) for release plans.
+Pin an exact version. Review the [compatibility policy and rollback steps](docs/migration.md) before upgrading an application with in-flight work. The project is distributed under the [MIT License](LICENSE).
 
 [Execution contract and migration checks](docs/read-flows.md)

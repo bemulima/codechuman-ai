@@ -1,0 +1,22 @@
+{
+  "Key": "ebba84a27a8370c69decb6cbbe01c7584407f6f4fd0c8fc560c5c948c17b1933/accepting",
+  "Receipt": {
+    "Operation": {
+      "Binding": {
+        "Key": "ebba84a27a8370c69decb6cbbe01c7584407f6f4fd0c8fc560c5c948c17b1933",
+        "Fingerprint": "2c638dda2942da78c912d7bff1d0d69d8b1d7384db7509d7bd1869b5c4568a6e"
+      },
+      "Stage": "accepting",
+      "Attempt": 1,
+      "Intent": "menu.read",
+      "ReplyDigest": "269257fdd959ca75c23136d8dfe4a935e1de37c8f472e851e3902f2b80e9b3b1"
+    },
+    "Outcome": 1,
+    "Intent": ""
+  },
+  "State": {
+    "Step": "ft1.accepting",
+    "Ref": "8f8b3033aea1293a9e23db4807964d0c:1:1:1:1:1:menu.read:269257fdd959ca75c23136d8dfe4a935e1de37c8f472e851e3902f2b80e9b3b1",
+    "Done": false
+  }
+}
