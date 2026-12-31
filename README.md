@@ -4,6 +4,10 @@ An embedded Go SDK for agents that need to keep working through service outages,
 
 **v0.1.0** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
 
+## On the development branch
+
+Run `go run ./examples/delivery` to check a parcel with a private profile and look up public pickup hours during an outage. The [delivery example](examples/delivery) uses two local gateways and [bounded admission](docs/resilience.md#wait-for-capacity). The optional [attempt budget](docs/budget.md) tracks concurrent requests and token reservations. These additions are unreleased and require this checkout.
+
 ## Try a failure in one command
 
 ```sh

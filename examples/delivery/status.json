@@ -1,0 +1,11 @@
+{
+  "code": "shipment_status",
+  "version": 1,
+  "intent": "shipment.status",
+  "entry": "lookup",
+  "steps": [
+    {"id": "lookup", "kind": "read", "action": "shipment.status", "next": {"ok": "show"}},
+    {"id": "show", "kind": "respond", "next": {"ok": "finish"}},
+    {"id": "finish", "kind": "end"}
+  ]
+}

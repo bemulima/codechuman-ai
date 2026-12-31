@@ -1,0 +1,8 @@
+name: delivery
+version: 1
+gateway: english
+flows:
+  - code: shipment_status
+    version: 1
+  - code: pickup_hours
+    version: 1

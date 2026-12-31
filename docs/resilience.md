@@ -80,3 +80,25 @@ The [PostgreSQL integration suite](../checkpoint/postgres/receipts_test.go) uses
 ```sh
 go test -tags=integration -race -count=1 -v ./checkpoint/postgres
 ```
+
+## Wait for capacity
+
+Use one shared guard for reads competing for the same upstream limit.
+
+```go
+guard, err := resilience.NewWaitingDependency(8, 3, 15*time.Second, 100*time.Millisecond)
+```
+
+Check the error, then pass the guard to `capability.Protect` just like a
+regular dependency. The attempt starts before admission. A slot becoming
+available does not extend its deadline. A canceled waiter does not dispatch.
+An open circuit returns ErrOpen immediately. Local queue expiry returns
+ErrSaturated and consumes no circuit failure. Neither admission error is
+retryable. A policy can still retry an actual transient read failure within
+its original budget.
+
+The wait limit applies per attempt. Zero is equivalent to NewDependency.
+Callers compete for a released slot without FIFO guarantees. Limit incoming
+workers separately to bound the number of waiting goroutines. Avoid stacking
+two queues for the same dependency. Use this only for repeatable reads.
+See the [delivery example](../examples/delivery).

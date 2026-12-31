@@ -1,0 +1,11 @@
+{
+  "code": "pickup_hours",
+  "version": 1,
+  "intent": "pickup.hours",
+  "entry": "lookup",
+  "steps": [
+    {"id": "lookup", "kind": "read", "action": "pickup.hours", "next": {"ok": "show"}},
+    {"id": "show", "kind": "respond", "next": {"ok": "finish"}},
+    {"id": "finish", "kind": "end"}
+  ]
+}

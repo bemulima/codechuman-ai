@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add optional waiting for read capacity with `resilience.NewWaitingDependency`. Existing constructors still reject saturation immediately.
+- Add an offline delivery agent with independent source limits, parcel authorization and two local gateway bindings.
+- Add the optional `budget` package for per-attempt request, byte and token accounting. No schema changes or additional dependencies.
+
 ## v0.1.0
 
 First tagged release of Codechuman AI for Go 1.23 and later. [MIT License](LICENSE).
