@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 (unreleased)
 
 - Add optional waiting for read capacity with `resilience.NewWaitingDependency`. Existing constructors still reject saturation immediately.
 - Add an offline delivery agent with independent source limits, parcel authorization and two local gateway bindings.
 - Add the optional `budget` package for per-attempt request, byte and token accounting. No schema changes or additional dependencies.
+- Allow reservations again when a pending estimate is settled below its estimate or released by a cache hit. Actual overspend still blocks new requests.
+
+See the [upgrade and rollback guide](docs/migration.md#upgrade-from-v010).
 
 ## v0.1.0
 

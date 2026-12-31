@@ -14,6 +14,41 @@ The first tagged Go module is `github.com/bemulima/codechuman-ai@v0.1.0`. It tar
 
 Code in `internal` is private. The SDK cannot establish whether an external owner completed a request without the owner's evidence. Application credentials, database configuration, policies and receipt retention stay with the host.
 
+## Upgrade from v0.1.0
+
+The v0.2.0 candidate adds optional APIs. Existing manifests, flows, checkpoint
+records, event formats and SQL schemas require no conversion. Go 1.23 is still
+the declared minimum. The module dependencies are unchanged.
+
+Before publication use a separate checkout and run `go test ./...` and
+`go run ./examples/delivery`. After the v0.2.0 tag is public, run the following
+in a disposable copy of the consuming application.
+
+```sh
+go get github.com/bemulima/codechuman-ai@v0.2.0
+go list -m -json github.com/bemulima/codechuman-ai
+go mod verify
+go test ./...
+```
+
+Check for v0.2.0 and an absent Replace field. Start with the existing
+NewDependency constructor to retain immediate rejection. To allow waiting,
+choose [NewWaitingDependency](resilience.md#wait-for-capacity) for one
+repeatable read. Remove any host queue for that same slot before enabling
+the SDK wait. Keep the existing deadline and compare successful reads,
+timeouts, denials, queue latency and owner calls under equal load.
+
+For [attempt budgets](budget.md), first compare counters against existing
+receipts without making extra calls. Supply positive estimates, keep the host
+responsible for legacy calls without estimates and avoid charging the same
+request twice. A reservation is process-local and cannot replace a durable
+owner receipt.
+
+To roll back, route new work to the previous application build with its
+original module files. Code importing budget or NewWaitingDependency must
+also be rolled back before building against v0.1.0. Preserve pinned releases
+and finish in-flight work under the original policy.
+
 ## Upgrade from the CAI-10 snapshot
 
 The baseline is [3562bf8](https://github.com/bemulima/codechuman-ai/commit/3562bf8741a52f361f638b052239d2c6bcf3aca8), published as `v0.0.0-20261229194544-3562bf8741a5`. Version 0.1.0 adds documentation, the simulator and compatibility checks. It changes no existing runtime packages, SQL migrations, event payloads or module requirements. No data rewrite or migration rerun is needed from this baseline.

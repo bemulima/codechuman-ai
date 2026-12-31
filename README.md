@@ -2,11 +2,11 @@
 
 An embedded Go SDK for agents that need to keep working through service outages, wait for human decisions and resume interrupted work. Register operations in Go, choose a model gateway and assemble an agent in Go or YAML.
 
-**v0.1.0** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
+**Published v0.1.0 · v0.2.0 candidate** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
 
-## On the development branch
+## Try the v0.2.0 candidate
 
-Run `go run ./examples/delivery` to check a parcel with a private profile and look up public pickup hours during an outage. The [delivery example](examples/delivery) uses two local gateways and [bounded admission](docs/resilience.md#wait-for-capacity). The optional [attempt budget](docs/budget.md) tracks concurrent requests and token reservations. These additions are unreleased and require this checkout.
+Run `go run ./examples/delivery` to check a parcel with a private profile and look up public pickup hours during an outage. The [delivery example](examples/delivery) uses two local gateways and [bounded admission](docs/resilience.md#wait-for-capacity). The optional [attempt budget](docs/budget.md) tracks concurrent requests and token reservations. These additions are available in this checkout. See the [v0.2.0 upgrade guide](docs/migration.md#upgrade-from-v010). The pinned commands below use the published v0.1.0 release.
 
 ## Try a failure in one command
 
@@ -37,7 +37,7 @@ Start with the [parcel tracking example](example_test.go) or follow the [integra
 
 ## Run the examples from a checkout
 
-The catalogue example uses `go.yaml.in/yaml/v3`. Once the dependencies are cached, the examples and default tests run offline.
+The catalogue and delivery examples use `go.yaml.in/yaml/v3`. Once the dependencies are cached, the examples and default tests run offline.
 
 ```sh
 go run ./examples/catalogue
@@ -49,11 +49,12 @@ go run ./examples/approval
 go run ./examples/conversation
 go run ./examples/memory
 go run ./examples/search
+go run ./examples/delivery
 go test ./...
 ```
 
 <details>
-<summary>Expected output from the nine examples, in order</summary>
+<summary>Expected output from the ten examples, in order</summary>
 
 ```text
 Show my progress: temporarily unavailable (profile checks: 1)
@@ -90,6 +91,9 @@ Coffee preference: small latte
 Index offline, direct lookup: small latte
 After withdrawal, results before index cleanup: 0
 Index cleared: true
+Profile offline
+09:00-18:00
+Ready for pickup
 ```
 
 </details>

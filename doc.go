@@ -11,6 +11,9 @@
 // multi-turn requests and [interrupt] for human decisions. User-approved
 // facts live in [memory]. [search] and [events] are optional.
 //
+// [budget] tracks optional per-attempt request and token limits.
+//
+// [budget]: https://pkg.go.dev/github.com/bemulima/codechuman-ai/budget
 // [agent]: https://pkg.go.dev/github.com/bemulima/codechuman-ai/agent
 // [capability]: https://pkg.go.dev/github.com/bemulima/codechuman-ai/capability
 // [flow]: https://pkg.go.dev/github.com/bemulima/codechuman-ai/flow

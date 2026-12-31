@@ -4,6 +4,9 @@ Start with one operation that your application already knows how to authorize. T
 
 ## Start in a Go project
 
+The commands below use the published v0.1.0 module. For the v0.2.0 candidate,
+follow the [upgrade guide](migration.md#upgrade-from-v010).
+
 Use Go 1.23 or later. In an empty directory, run the following commands. Skip `go mod init` in an existing module.
 
 ```sh
