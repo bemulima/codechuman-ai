@@ -116,3 +116,37 @@ func TestInvalidBudget(t *testing.T) {
 		t.Fatal("invalid input charged")
 	}
 }
+
+func TestPendingEstimateCanBeReleased(t *testing.T) {
+	for _, mode := range []string{"cache", "lower", "missing", "overrun"} {
+		t.Run(mode, func(t *testing.T) {
+			a, _ := New(Limits{Calls: 3, Bytes: 30, Tokens: 100})
+			p, _ := a.Reserve(10, 40)
+			q, _ := a.Reserve(10, 50)
+			if err := a.Report(p, &Usage{Input: 70}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := a.Reserve(10, 1); err != ErrLimit || a.Snapshot().Exceeded {
+				t.Fatal("temporary shortage", err, a.Snapshot())
+			}
+			var err error
+			switch mode {
+			case "cache":
+				err = a.CacheHit(q)
+			case "lower":
+				err = a.Report(q, &Usage{Output: 10})
+			case "missing":
+				err = a.Report(q, nil)
+			case "overrun":
+				err = a.Report(q, &Usage{Input: 31})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = a.Reserve(10, 20)
+			if (err == nil) != (mode == "cache" || mode == "lower") || a.Snapshot().Exceeded != (mode == "overrun") {
+				t.Fatal(mode, err, a.Snapshot())
+			}
+		})
+	}
+}

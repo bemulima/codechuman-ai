@@ -108,7 +108,9 @@ func (a Attempt) settle(t Ticket, u *Usage, cached bool) error {
 	s.Input = add(s.Input, u.Input, &s.Exceeded)
 	s.CachedInput = add(s.CachedInput, u.CachedInput, &s.Exceeded)
 	s.Output = add(s.Output, u.Output, &s.Exceeded)
-	if s.Input > b.limits.Tokens-s.Output-s.Reserved {
+	// An outstanding estimate may still be released by a cache hit.
+	// Reserve checks it on every request. Only actual overuse is permanent.
+	if s.Input > b.limits.Tokens-s.Output {
 		s.Exceeded = true
 	}
 	return nil

@@ -31,9 +31,10 @@ and bytes even on cache hits. Choose exactly one settlement for each ticket.
 
 Invalid telemetry leaves the ticket pending. Correct it or explicitly report
 unknown. Duplicate and foreign settlements return errors without side effects.
-Snapshot.Reserved includes pending and unknown estimates. If actual usage plus
-outstanding estimates exceeds the token cap, Exceeded remains set and further
-reservations fail closed. Counts saturate at the signed 64-bit maximum.
+Snapshot.Reserved includes pending and unknown estimates. While actual usage plus
+outstanding estimates fills the token cap, further reservations fail.
+A cache hit or a smaller final charge can free capacity. Only actual usage
+above the cap or a counter overflow permanently sets Exceeded. Counts saturate at the signed 64-bit maximum.
 Estimates cannot cap a provider's actual generation. Enforce output limits
 at the gateway too.
 
