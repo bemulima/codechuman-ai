@@ -16,13 +16,11 @@ Code in `internal` is private. The SDK cannot establish whether an external owne
 
 ## Upgrade from v0.1.0
 
-The v0.2.0 candidate adds optional APIs. Existing manifests, flows, checkpoint
+Version 0.2.0 adds optional APIs. Existing manifests, flows, checkpoint
 records, event formats and SQL schemas require no conversion. Go 1.23 is still
 the declared minimum. The module dependencies are unchanged.
 
-Before publication use a separate checkout and run `go test ./...` and
-`go run ./examples/delivery`. After the v0.2.0 tag is public, run the following
-in a disposable copy of the consuming application.
+Run the following in a disposable copy of the consuming application.
 
 ```sh
 go get github.com/bemulima/codechuman-ai@v0.2.0

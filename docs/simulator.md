@@ -3,7 +3,7 @@
 Run a complete scenario without a live provider or database. The command uses `agent.Run`, `capability.Protect` and `ProcessWithRecovery`. Source callbacks, the gateway and the reply owner are local stand-ins. Each invocation starts a new session and a process-local checkpoint store.
 
 ```sh
-go run github.com/bemulima/codechuman-ai/cmd/cai-sim@v0.1.0
+go run github.com/bemulima/codechuman-ai/cmd/cai-sim@v0.2.0
 ```
 
 From a checkout, use `go run ./cmd/cai-sim`. The default run prints the following report.

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.0 (unreleased)
+## v0.2.0
 
 - Add optional waiting for read capacity with `resilience.NewWaitingDependency`. Existing constructors still reject saturation immediately.
 - Add an offline delivery agent with independent source limits, parcel authorization and two local gateway bindings.
