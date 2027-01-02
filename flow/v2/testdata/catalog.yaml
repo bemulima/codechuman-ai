@@ -1,0 +1,8 @@
+format: catalog.v2
+release: 1
+routes:
+  - code: parcel
+    version: 1
+    state: published
+    priority: 10
+    standalone: false

@@ -150,3 +150,80 @@ Deliver only on a nil error. Log step transitions and counts separately
 from content. Never log the full result, callback errors containing
 sensitive data, template arguments, model input or model output.
 The host owns durable delivery and replay across calls.
+
+## Catalogs and versioned routing
+
+[The sample manifest](../flow/v2/testdata/catalog.yaml) publishes the
+parcel button. Run `go test -race ./flow/v2 -run TestCatalog` to exercise
+routing, conflicting updates, restoration and concurrent execution.
+Use one catalog per application, permission boundary and locale.
+
+```go
+// manifest and parcel are trusted document bytes. cfg is the parcel Config.
+snapshot, err := v2.BuildCatalog(manifest, map[string]v2.Binding{
+    "parcel": {Document: parcel, Config: cfg, Revision: "host.v1"},
+})
+if err != nil { return err }
+var catalog v2.Catalog
+if err := catalog.Publish(v2.Release{}, snapshot); err != nil { return err }
+selected, err := catalog.Current().Select(v2.Event{
+    Kind: "button", Key: "order.details",
+})
+if err != nil { return err }
+// Persist selected.Pin() with the accepted request before execution.
+// selected.Execute(ctx, generation) uses this exact engine after updates.
+```
+
+The catalog accepts a single strict YAML or JSON object using the same
+size and scalar limits as a plan. The required keys are `format: catalog.v2`,
+a positive integer `release`, and `routes` with 0–64 items. Each item must
+have all five keys shown in the example. One slot per unique code. The
+document code and version must match. The trigger comes from the document.
+Provide a trusted binding for every referenced slot, including inactive ones.
+Use a non-secret revision key following the same syntax as an intent.
+Change it whenever trusted callbacks, gateway configuration or authorization
+implementations change. Functions cannot be fingerprinted from their code.
+
+### Choosing a scenario
+
+Supply one verified primary intent or authenticated button event. Mark
+`Mixed` when the request contains other intents. For a greeting plus a
+course search, submit the search intent with Mixed set. The host can add
+a greeting to its reply without starting a second scenario. Select never
+contacts a model, sends the catalog or invokes a read.
+
+1. Match the exact trigger kind and key. Ignore drafts and skip standalone
+   rules for mixed events. No match returns `ErrNoRoute`.
+2. Take the highest priority (0–1000000). Two non-draft entries with
+   the same trigger and priority conflict at build time.
+3. A published winner yields one selection. Disabled or archived winners
+   return `ErrDisabled`. Stop there, even when a legacy route exists.
+   Only an absent route permits the host to consider a legacy handler.
+
+`List` returns a copy in priority order, then by code. A draft can be
+previewed as part of a candidate snapshot without replacing the live
+catalog. Keep edits to an existing code in a separate candidate until
+ready to publish. A published slot cannot silently disappear, change its
+trigger or return to draft. Disable or archive it explicitly. An archive
+retains a stop rule and its binding. Restore to disabled before enabling.
+Changing priorities cannot expose another handler while disabling a winner.
+
+### Publication and replay
+
+Build the whole candidate before publication. Publish with the expected
+current release (number and digest) and a strictly larger release number.
+A stale publication returns `ErrConflict`. Only one concurrent writer wins.
+Failed builds and failed swaps leave the active snapshot unchanged.
+To roll back, publish known historical content with a new release number.
+An adjacent edit to a plan requires changing its business version. The
+host must enforce immutable version history across nonadjacent releases.
+
+The release digest covers sorted route metadata, plan identities, effective
+schemas, limits, templates, prompts and host revision keys. Save the exact
+manifest, documents and bindings in application storage. For retries use
+`catalog.Resolve(ctx, pin, history)` with a host implementation of
+`History.Load`. Missing or mismatched history returns `ErrHistory` without
+running the latest version. Protect pins and verify original request
+ownership on every retry. A pin grants no rights and does not deduplicate
+delivery. The SDK swaps in-process snapshots. Persistence, synchronization
+between instances and delivery receipts remain application responsibilities.
