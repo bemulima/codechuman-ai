@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "show": {"template":"order.summary","kind":"response"},
+    "lookup": {"kind":"read","action":"order.status","save_as":"order","next":"show"}
+  },
+  "trigger": {"intent":"order.status"},
+  "entry":"lookup",
+  "max_steps":3,
+  "code":"order_status",
+  "version":1,
+  "format":"flow.v2"
+}

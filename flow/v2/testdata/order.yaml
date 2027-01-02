@@ -1,0 +1,9 @@
+format: flow.v2
+code: order_status
+version: 1
+trigger: {intent: order.status}
+entry: lookup
+max_steps: 3
+steps:
+  lookup: {kind: read, action: order.status, save_as: order, next: show}
+  show: {kind: response, template: order.summary}

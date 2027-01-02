@@ -1,0 +1,22 @@
+format: flow.v2
+code: order_status
+version: 2
+trigger: {button: order.details}
+entry: lookup
+max_steps: 3
+steps:
+  lookup: {kind: read, action: order.status, save_as: order, next: choose}
+  choose:
+    kind: condition
+    branches:
+      - if:
+          all:
+            - {field: order.ready, op: eq, value: true}
+            - {field: order.items, op: ge, value: 10}
+        then: bulk
+      - if: {field: order.items, op: exists}
+        then: show
+    else: pending
+  bulk: {kind: response, template: order.bulk}
+  show: {kind: response, template: order.summary}
+  pending: {kind: response, template: order.pending}
