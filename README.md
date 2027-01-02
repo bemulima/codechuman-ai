@@ -2,16 +2,29 @@
 
 An embedded Go SDK for agents that need to keep working through service outages, wait for human decisions and resume interrupted work. Register operations in Go, choose a model gateway and assemble an agent in Go or YAML.
 
-**v0.2.0** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
+**v0.3.0** · Go 1.23+ · [MIT](LICENSE) · [Integration](docs/integration.md) · [Migration and compatibility](docs/migration.md) · [Changelog](CHANGELOG.md)
+
+## Flow v2
+
+The checkout includes [Flow v2](docs/flow-v2.md) for conditional reads,
+local replies, optional model introductions and versioned catalogs. Try
+the [offline simulator](docs/simulator.md#flow-v2) with synthetic data.
+
+```sh
+go run ./cmd/cai-sim -scenario parcel -case down -json
+go run ./cmd/cai-sim -scenario consultation -case model-limit
+```
+
+Run these commands from the repository root or use the versioned simulator command below with the same flags.
 
 ## Try the delivery agent
 
-Run `go run github.com/bemulima/codechuman-ai/examples/delivery@v0.2.0` to check a parcel with a private profile and look up public pickup hours during an outage. The [delivery example](examples/delivery) uses two local gateways and [bounded admission](docs/resilience.md#wait-for-capacity). The optional [attempt budget](docs/budget.md) tracks concurrent requests and token reservations. See the [v0.2.0 upgrade guide](docs/migration.md#upgrade-from-v010).
+Run `go run github.com/bemulima/codechuman-ai/examples/delivery@v0.3.0` to check a parcel with a private profile and look up public pickup hours during an outage. The [delivery example](examples/delivery) uses two local gateways and [bounded admission](docs/resilience.md#wait-for-capacity). The optional [attempt budget](docs/budget.md) tracks concurrent requests and token reservations. See the [v0.3.0 upgrade guide](docs/migration.md#upgrade-from-v020).
 
 ## Try a failure in one command
 
 ```sh
-go run github.com/bemulima/codechuman-ai/cmd/cai-sim@v0.2.0
+go run github.com/bemulima/codechuman-ai/cmd/cai-sim@v0.3.0
 ```
 
 The profile service fails twice. The next question finds courses with zero profile calls. A missing loyalty service leaves the basic menu available. A separate order lookup loses two acknowledgements and still makes one model call and one reply submission.
@@ -21,7 +34,7 @@ The [simulator](docs/simulator.md) uses local callbacks and real SDK execution. 
 ## Add the SDK to a Go module
 
 ```sh
-go get github.com/bemulima/codechuman-ai/agent@v0.2.0
+go get github.com/bemulima/codechuman-ai/agent@v0.3.0
 ```
 
 Start with the [parcel tracking example](example_test.go) or follow the [integration guide](docs/integration.md). The model selects a registered read. Your application owns identity, access checks, business rules and external effects. JSON flows are read-only.

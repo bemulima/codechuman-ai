@@ -1,0 +1,28 @@
+format: flow.v2
+code: consultation
+version: 1
+trigger: {intent: consultation.check}
+entry: lookup
+max_steps: 4
+steps:
+  lookup: {kind: read, action: booking.find, save_as: booking, next: check}
+  check:
+    kind: condition
+    branches:
+      - if: {field: booking.confirmed, op: eq, value: true}
+        then: slot
+    else: empty
+  slot:
+    kind: read
+    action: calendar.slot
+    inputs: {number: booking.slot}
+    save_as: calendar
+    next: details
+    on_unavailable: confirmed
+  empty: {kind: response, template: booking.empty}
+  confirmed: {kind: response, template: booking.confirmed}
+  details:
+    kind: response
+    template: booking.details
+    inputs: {time: calendar.time}
+    prompt: booking.welcome

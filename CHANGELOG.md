@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0
+
+- Compile Flow v2 YAML and JSON with typed conditions and bounded read paths.
+- Bind authorized reads, local language bundles and optional model introductions with an independent budget.
+- Select an intent or button from a versioned in-process catalog, disable routes and recover pinned versions through host storage.
+- Simulate delivery and consultation cases using embedded offline fixtures. Existing v1 APIs and default CLI output remain available.
+
+See [migration and limitations](docs/migration.md#upgrade-from-v020).
+
 ## v0.2.0
 
 - Add optional waiting for read capacity with `resilience.NewWaitingDependency`. Existing constructors still reject saturation immediately.

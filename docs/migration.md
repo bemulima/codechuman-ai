@@ -14,6 +14,37 @@ The first tagged Go module is `github.com/bemulima/codechuman-ai@v0.1.0`. It tar
 
 Code in `internal` is private. The SDK cannot establish whether an external owner completed a request without the owner's evidence. Application credentials, database configuration, policies and receipt retention stay with the host.
 
+## Upgrade from v0.2.0
+
+Version 0.3.0 adds `github.com/bemulima/codechuman-ai/flow/v2`
+inside the existing module. No new module path, dependencies or SQL migration
+are required. The v1 compiler, receipt keys and existing simulator flags
+remain available. Do not feed v2 documents to the v1 agent manifest.
+
+1. Run existing v1 tests and save the application release metadata. Keep
+   handlers for in-flight work. Try the [two offline fixtures](simulator.md#flow-v2).
+2. Follow the [v2 contract](flow-v2.md) to register typed reads, localized
+   templates and optional approved introductions. Bind identity in the host.
+   Use one executor per event. Test missing values, access denial and outages.
+3. Build a full catalog, test activation against the expected release and
+   store prior documents and trusted bindings. Persist each selection pin
+   alongside the authenticated event. A pin cannot authorize or deduplicate
+   an operation. The SDK does not provide durable catalog storage.
+4. To roll back, resume the previous routing for new events with an explicit
+   publication. Preserve v2 executors for admitted events until they drain.
+   Restore the earlier binary and matching module locks only after that.
+
+Verify installation in a fresh module with workspace overrides disabled. Check that the selected module version
+is v0.3.0 and there is no replacement.
+
+```sh
+export GOWORK=off
+go mod init example.org/check-sdk
+go get github.com/bemulima/codechuman-ai/flow/v2@v0.3.0
+go list -m -json github.com/bemulima/codechuman-ai
+go run github.com/bemulima/codechuman-ai/cmd/cai-sim -scenario parcel -json
+```
+
 ## Upgrade from v0.1.0
 
 Version 0.2.0 adds optional APIs. Existing manifests, flows, checkpoint

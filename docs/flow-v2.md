@@ -1,6 +1,6 @@
-# Flow v2 preview · documents and decisions
+# Flow v2 · documents and decisions
 
-This source-tree preview is independent of the v0.2.0 read and collection APIs.
+The Flow v2 API is independent of the v0.2.0 read and collection APIs.
 It checks a graph, calls trusted read adapters and builds one plain-text reply.
 The application owns authorization, data sources and delivery. A plan cannot install
 handlers, choose endpoints, grant access or execute code.
