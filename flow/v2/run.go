@@ -19,6 +19,15 @@ type Bound struct {
 // Bind intersects definitely assigned variables at every join. No callbacks
 // are invoked. The application supplies only approved read schemas.
 func (p Plan) Bind(registry map[string]Fields) (Bound, error) {
+	return p.bind(registry, func(_ string, s step, _ map[string]Fields) error {
+		if s.inputs != nil || s.unavailable != "" || s.prompt != "" {
+			return invalid(s.path, "requires executable bindings")
+		}
+		return nil
+	})
+}
+
+func (p Plan) bind(registry map[string]Fields, check func(string, step, map[string]Fields) error) (Bound, error) {
 	if len(p.order) == 0 {
 		return Bound{}, invalid("plan", "empty")
 	}
@@ -27,6 +36,9 @@ func (p Plan) Bind(registry map[string]Fields) (Bound, error) {
 	for _, id := range slices.Backward(p.order) {
 		s := p.steps[id]
 		available := incoming[id]
+		if err := check(id, s, available); err != nil {
+			return Bound{}, err
+		}
 		if s.kind == "read" {
 			fields, ok := registry[s.action]
 			if !ok {
@@ -46,13 +58,18 @@ func (p Plan) Bind(registry map[string]Fields) (Bound, error) {
 			}
 		}
 		for _, dest := range s.targets() {
+			sent := available
+			if dest == s.unavailable {
+				sent = maps.Clone(available)
+				delete(sent, s.alias)
+			}
 			other, seen := incoming[dest]
 			if !seen {
-				incoming[dest] = maps.Clone(available)
+				incoming[dest] = maps.Clone(sent)
 				continue
 			}
 			for k := range other {
-				if _, ok := available[k]; !ok {
+				if _, ok := sent[k]; !ok {
 					delete(other, k)
 				}
 			}

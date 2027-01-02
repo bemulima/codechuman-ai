@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/bemulima/codechuman-ai/flow"
 )
@@ -28,6 +29,8 @@ type Ref struct {
 type step struct {
 	path, kind, action, alias, next, template string
 	rules                                     []rule
+	inputs                                    map[string]string
+	unavailable, prompt                       string
 }
 
 func (s step) targets() []string {
@@ -35,6 +38,9 @@ func (s step) targets() []string {
 		return nil
 	}
 	out := []string{s.next}
+	if s.unavailable != "" {
+		out = append(out, s.unavailable)
+	}
 	for _, r := range s.rules {
 		out = append(out, r.target)
 	}
@@ -119,15 +125,53 @@ func Compile(raw []byte) (Plan, error) {
 
 func parseStep(o object, path string) (step, error) {
 	s := step{kind: str(o["kind"]), path: path}
+	if s.kind == "read" || s.kind == "response" {
+		if raw, ok := o["inputs"]; ok {
+			m, ok := raw.(object)
+			if !ok || len(m) == 0 || len(m) > 32 {
+				return step{}, invalid(path, "invalid inputs")
+			}
+			s.inputs = make(map[string]string, len(m))
+			for key, v := range m {
+				a, f, _ := strings.Cut(str(v), ".")
+				if !name.MatchString(key) || !name.MatchString(a) || !name.MatchString(f) {
+					return step{}, invalid(path, "invalid input reference")
+				}
+				s.inputs[key] = str(v)
+			}
+		}
+	}
 	switch s.kind {
 	case "read":
 		s.action, s.alias, s.next = str(o["action"]), str(o["save_as"]), str(o["next"])
-		if !exact(o, "kind", "action", "save_as", "next") || !flow.ValidIntent(s.action) || !name.MatchString(s.alias) || !name.MatchString(s.next) {
+		keys := []string{"kind", "action", "save_as", "next"}
+		if s.inputs != nil {
+			keys = append(keys, "inputs")
+		}
+		if v, ok := o["on_unavailable"]; ok {
+			s.unavailable = str(v)
+			if !name.MatchString(s.unavailable) || s.unavailable == s.next {
+				return step{}, invalid(path, "invalid outage target")
+			}
+			keys = append(keys, "on_unavailable")
+		}
+		if !exact(o, keys...) || !flow.ValidIntent(s.action) || !name.MatchString(s.alias) || !name.MatchString(s.next) {
 			return step{}, invalid(path, "invalid read")
 		}
 	case "response":
 		s.template = str(o["template"])
-		if !exact(o, "kind", "template") || !flow.ValidIntent(s.template) {
+		keys := []string{"kind", "template"}
+		if s.inputs != nil {
+			keys = append(keys, "inputs")
+		}
+		if v, ok := o["prompt"]; ok {
+			s.prompt = str(v)
+			if !flow.ValidIntent(s.prompt) {
+				return step{}, invalid(path, "invalid prompt")
+			}
+			keys = append(keys, "prompt")
+		}
+		if !exact(o, keys...) || !flow.ValidIntent(s.template) {
 			return step{}, invalid(path, "invalid response")
 		}
 	case "condition":

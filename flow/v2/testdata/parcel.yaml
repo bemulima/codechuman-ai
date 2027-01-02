@@ -1,0 +1,27 @@
+format: flow.v2
+code: parcel
+version: 1
+trigger: {button: order.details}
+entry: lookup
+max_steps: 4
+steps:
+  lookup: {kind: read, action: order.status, save_as: order, next: check}
+  check:
+    kind: condition
+    branches:
+      - if: {field: order.tracking, op: exists}
+        then: shipping
+    else: basic
+  shipping:
+    kind: read
+    action: parcel.status
+    save_as: parcel
+    inputs: {number: order.tracking}
+    next: full
+    on_unavailable: basic
+  basic: {kind: response, template: order.basic, inputs: {status: order.status}}
+  full:
+    kind: response
+    template: order.full
+    inputs: {status: order.status, eta: parcel.eta}
+    prompt: order.welcome

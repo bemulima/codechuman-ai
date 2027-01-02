@@ -1,8 +1,8 @@
 # Flow v2 preview · documents and decisions
 
 This source-tree preview is independent of the v0.2.0 read and collection APIs.
-It checks a graph and chooses transitions. The application still performs
-authorization, reads, template lookup and delivery. A plan cannot install
+It checks a graph, calls trusted read adapters and builds one plain-text reply.
+The application owns authorization, data sources and delivery. A plan cannot install
 handlers, choose endpoints, grant access or execute code.
 
 ## Try it locally
@@ -84,5 +84,69 @@ unchanged. Plan and Bound are shareable. Start a fresh Run per turn and keep
 it private to one caller. Transition exposes only step IDs and branch position
 (1-based, 0 for reads and else). Avoid logging raw inputs or results.
 
-Automatic dispatch, response rendering, model calls and live version switching
-are outside this preview. Existing v1 programs keep their own compiler and digest.
+## Executing a plan
+
+Run `go test -v ./flow/v2 -run 'ExampleEngine|TestReadPaths|TestGeneration'`
+for the [parcel document](../flow/v2/testdata/parcel.yaml),
+[host bindings](../flow/v2/execute_test.go) and [fake gateway](../flow/v2/response_test.go).
+The example reads an order, reads shipping only when a tracking number exists,
+and returns one answer. A delivery outage can still produce “Order paid”.
+Denial, malformed data and cancellation produce no reply.
+
+Use `plan.Prepare(config)` for execution. The low-level `Bind` API rejects
+documents requiring input mappings, outage edges or prompts to prevent
+silently ignoring those bindings. Prepare checks even branches that a
+particular request will skip. Each successful turn ends at one response.
+
+| Optional step field | Applicable kind | Meaning |
+| --- | --- | --- |
+| `inputs` | read, response | Map 1–32 parameter names to previously available `variable.field` references |
+| `on_unavailable` | read | A distinct step reached only after an authorized optional read reports an outage |
+| `prompt` | response | Key for an optional model introduction, paired with a mandatory local template |
+
+Register trusted read-only callbacks. Use `Input{Action, Field, Type}` for
+each allowed parameter of an operation or template. Mappings must match
+the entire declared set and the source on every path. The failed read's
+variable is unavailable on its outage edge. Keep identity in authenticated
+application context. Authorize the exact projected arguments on each read.
+The host must prevent writes inside its own callbacks.
+
+Each read has one attempt, including authorization. The host sets
+`MaxReads` (0–64), `Timeout` and `AttemptTimeout`. Callbacks must respect
+cancellation. Only a read registered with `Optional: true` may use an outage
+edge, and only for a single cause wrapping `capability.ErrUnavailable`.
+Authorization errors never follow it. Deadlines, access errors, joined
+errors and invalid results stop execution. Absent required arguments return
+`ErrMissing`. An empty success is not an outage. Use an existence condition
+to handle optional fields.
+
+## Local and assisted answers
+
+Provide an immutable `Assets` bundle per locale and positive version. Pin
+the bundle, gateway and bindings alongside the plan, since its digest
+covers the document only. Templates are plain text with named slots such
+as `Order {status}`. Slot values are inserted once, with no executable
+expressions. Escape the result for the destination if it interprets HTML
+or Markdown. Do not treat generated text as an action, link or permission.
+Keep authoritative facts in the local template. The final limit is 16 KiB.
+
+Pass `budget.Attempt{}` to `engine.Execute(ctx, ...)` for local-only output.
+To enable the optional introduction, supply a separate generation ledger
+created with `budget.New` and a configured `model.Gateway`. Classification is
+outside this ledger. A response without a prompt always uses zero model
+calls. With a prompt, at most one call is attempted. The reservation uses
+the system and JSON input byte lengths and the host's token estimate.
+The text gateway provides no usage telemetry, so estimates are retained.
+
+The trusted prompt binds one template, system instruction, allowlist of
+input names, token estimate and approval callback. Only those fields enter
+the JSON request. The gateway inherits deadlines and cancellation without
+application context values. Approve only safe wording, for example an
+allowlist of greetings. Missing prompt-only data, no gateway, budget
+exhaustion, model timeout, rejection or invalid output keep the local
+answer. A canceled or expired overall turn must never be delivered.
+
+Deliver only on a nil error. Log step transitions and counts separately
+from content. Never log the full result, callback errors containing
+sensitive data, template arguments, model input or model output.
+The host owns durable delivery and replay across calls.
